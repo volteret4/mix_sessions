@@ -1,0 +1,10 @@
+[Unit]
+Description=Grabaciones de Mixxx: FLAC a la carpeta de Syncthing «Grabaciones» (mix_sessions)
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/.local/lib/mix_sessions/vigia_grabaciones.py @DESTINO@
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=default.target
