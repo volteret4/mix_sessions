@@ -7,7 +7,7 @@ Las sesiones que se graban en Mixxx (juegos, dj, arcolinux) acaban publicadas si
    mueven a la carpeta de Syncthing **Grabaciones** (id `grabaciones`), subcarpeta del equipo.
 2. **pepecono**: `publicar_grabaciones.py` (servicio `publicar-grabaciones`) publica cada FLAC nuevo con título
    automático: `publish.sh` sube el MP3 como release y actualiza la web; el FLAC se queda. Llega un mensaje de
-   @NodeRed_pollison_bot con la caja de respuesta abierta: lo que se responda es el título (web y release);
+   @dietpi_stats_bot (token en ~/.config/mix_sessions/telegram.encrypted.env) con la caja de respuesta abierta: lo que se responda es el título (web y release);
    «borrar» quita la release, la sesión de la web y el FLAC.
 
 | Equipo | Carpeta Grabaciones |

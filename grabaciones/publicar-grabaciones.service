@@ -4,7 +4,7 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=%h/gits/pollo/mix_sessions
-ExecStart=/usr/bin/sops exec-env %h/Scripts/utilities/notificaciones/telegram/.encrypted.env '/usr/bin/python3 -I %h/gits/pollo/mix_sessions/grabaciones/publicar_grabaciones.py'
+ExecStart=/usr/bin/sops exec-env %h/.config/mix_sessions/telegram.encrypted.env '/usr/bin/python3 -I %h/gits/pollo/mix_sessions/grabaciones/publicar_grabaciones.py'
 Restart=always
 RestartSec=60
 

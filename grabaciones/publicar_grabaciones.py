@@ -6,7 +6,7 @@ Grabaciones/<equipo>/ (vigia_grabaciones.py). Por cada FLAC nuevo, publish.sh su
 web con título automático; el FLAC se queda en Grabaciones. Llega un mensaje con la caja de respuesta ya abierta:
   - lo que se responda es el título (sessions.json y el título de la release, commit y push);
   - «borrar»: fuera la release, la sesión de la web y el FLAC (también en los demás equipos).
-Bot de avisos (no el de la sesión de Claude): TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en el entorno.
+Bot @dietpi_stats_bot (no el de la sesión de Claude), en ~/.config/mix_sessions/telegram.encrypted.env: TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en el entorno.
 """
 import json
 import os
