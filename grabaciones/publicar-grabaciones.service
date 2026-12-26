@@ -1,5 +1,5 @@
 [Unit]
-Description=Grabaciones: preguntar por Telegram y publicar en mix_sessions (pepecono)
+Description=Grabaciones: publicar en mix_sessions y renombrar por Telegram (pepecono)
 After=network-online.target
 
 [Service]

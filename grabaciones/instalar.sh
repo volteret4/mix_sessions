@@ -4,7 +4,7 @@
 #   DESTINO: carpeta local de la carpeta de Syncthing «Grabaciones» (id grabaciones), p. ej. ~/Música/Grabaciones
 #   EQUIPO:  nombre de la subcarpeta (por defecto, el nombre del equipo)
 # Si el Syncthing del equipo es nativo y tiene pendiente la carpeta «grabaciones» que ofrece pepecono, la acepta en DESTINO.
-# En pepecono: ./instalar.sh --pepecono (servicio que pregunta por Telegram y publica).
+# En pepecono: ./instalar.sh --pepecono (publica las sesiones nuevas y se renombran respondiendo por Telegram).
 set -euo pipefail
 cd "$(dirname "$0")"
 unidades=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
@@ -14,7 +14,8 @@ if [[ ${1:-} == --pepecono ]]; then
     cp publicar-grabaciones.service "$unidades/"
     systemctl --user daemon-reload
     systemctl --user enable --now publicar-grabaciones.service
-    systemctl --user --no-pager status publicar-grabaciones.service | head -5
+    systemctl --user restart publicar-grabaciones.service
+    systemctl --user --no-pager is-active publicar-grabaciones.service
     exit
 fi
 

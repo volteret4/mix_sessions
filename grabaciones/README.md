@@ -5,9 +5,10 @@ Las sesiones que se graban en Mixxx (juegos, dj, arcolinux) acaban publicadas si
 1. **Equipo que graba**: `vigia_grabaciones.py` (servicio de usuario `vigia-grabaciones`) mira la carpeta de
    grabaciones de `mixxx.cfg`. Al cerrarse una grabación: menos de 300 s se borra; WAV pasa a FLAC; FLAC y `.cue` se
    mueven a la carpeta de Syncthing **Grabaciones** (id `grabaciones`), subcarpeta del equipo.
-2. **pepecono**: `publicar_grabaciones.py` (servicio `publicar-grabaciones`) pregunta por Telegram
-   (@NodeRed_pollison_bot) por cada FLAC nuevo. «Publicar» o responder con el título: `publish.sh` sube el MP3 como
-   release y actualiza la web; el FLAC se queda. «Borrar» o responder «borrar»: se borra en todos los equipos.
+2. **pepecono**: `publicar_grabaciones.py` (servicio `publicar-grabaciones`) publica cada FLAC nuevo con título
+   automático: `publish.sh` sube el MP3 como release y actualiza la web; el FLAC se queda. Llega un mensaje de
+   @NodeRed_pollison_bot con la caja de respuesta abierta: lo que se responda es el título (web y release);
+   «borrar» quita la release, la sesión de la web y el FLAC.
 
 | Equipo | Carpeta Grabaciones |
 |---|---|
