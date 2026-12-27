@@ -6,8 +6,10 @@ Grabaciones/<equipo>/ (vigia_grabaciones.py). Por cada FLAC nuevo, publish.sh su
 web con título automático; el FLAC se queda en Grabaciones. Llega un mensaje con la caja de respuesta ya abierta:
   - lo que se responda es el título (sessions.json y el título de la release, commit y push);
   - «borrar»: fuera la release, la sesión de la web y el FLAC (también en los demás equipos).
-Además, /awakenings [calle|casa|relax] [nombre]: la lista «_awakenings» de Mixxx (de cualquier equipo, la tocada más
-tarde) se guarda en la carpeta Awakenings de Navidrome (web awakenings, /api/desde_mixxx). Modo por defecto: casa.
+Además, /awakenings [nombre]: dice cuántas canciones tiene la lista «_awakenings» de Mixxx (de cualquier equipo, la tocada
+más tarde, vía Sesión DJ) y pregunta con botones dónde guardarla (BOTONES: calle, tranquilo, limpieza, lectura). Al
+pulsar, la web awakenings la guarda en la carpeta Awakenings de Navidrome (/api/desde_mixxx). Atajo sin preguntar:
+/awakenings <modo> [nombre], con cualquier modo de la web (también casa).
 Bot @dietpi_stats_bot (no el de la sesión de Claude), en ~/.config/mix_sessions/telegram.encrypted.env: TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en el entorno.
 """
 import json
@@ -31,7 +33,11 @@ TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT = str(os.environ["TELEGRAM_CHAT_ID"])
 BORRAR = {"borrar", "borra", "bórrala", "borrala"}
 AWAKENINGS = os.environ.get("AWAKENINGS_URL", "http://127.0.0.1:8788").rstrip("/")
-MODOS = ("calle", "casa", "relax")
+SESION_DJ = os.environ.get("SESION_DJ_URL", "http://127.0.0.1:8802").rstrip("/")
+MODOS = ("calle", "casa", "relax", "limpieza", "lectura")
+ALIAS = {"tranquilo": "relax", "tranquila": "relax"}
+BOTONES = [("🏃 Calle", "calle"), ("🌿 Tranquilo", "relax"), ("🧹 Limpieza", "limpieza"), ("📖 Lectura", "lectura")]
+NOMBRE_MODO = {m: t.split(" ", 1)[1] for t, m in BOTONES} | {"casa": "Casa"}
 
 
 def log(*a):
@@ -156,14 +162,9 @@ def borrar(e, sid):
     guardar(e)
 
 
-def awakenings(texto):
-    """/awakenings [modo] [nombre] → texto de la respuesta."""
-    partes = texto.split(None, 1)[1].split(None, 1) if len(texto.split(None, 1)) > 1 else []
-    datos = {}
-    if partes and partes[0].lower() in MODOS:
-        datos["modo"] = partes.pop(0).lower()
-    if partes:
-        datos["nombre"] = partes[0].strip()
+def guardar_awakenings(modo, nombre=None):
+    """La lista «_awakenings» de Mixxx → Navidrome, en ese modo → texto de la respuesta."""
+    datos = {"modo": modo, **({"nombre": nombre} if nombre else {})}
     r = urllib.request.Request(AWAKENINGS + "/api/desde_mixxx", data=json.dumps(datos).encode(),
                                headers={"Content-Type": "application/json"})
     try:
@@ -184,16 +185,82 @@ def awakenings(texto):
     return "\n".join(lineas)
 
 
+def hace(segundos):
+    m = int(max(0, segundos) // 60)
+    return f"hace {m} min" if m < 60 else f"hace {m // 60} h" if m < 2880 else f"hace {m // 1440} días"
+
+
+def preguntar_awakenings(e, m):
+    """/awakenings [modo] [nombre]: con modo, la guarda ya; sin él, pregunta con botones."""
+    partes = m["text"].strip().split(None, 1)[1:]
+    partes = partes[0].split(None, 1) if partes else []
+    modo = ALIAS.get(partes[0].lower(), partes[0].lower()) if partes else None
+    if modo in MODOS:
+        partes.pop(0)
+        return tg("sendMessage", chat_id=CHAT, text=guardar_awakenings(modo, partes[0].strip() if partes else None),
+                  reply_to_message_id=m["message_id"])
+    nombre = " ".join(" ".join(partes).split()) or None
+    try:
+        with urllib.request.urlopen(SESION_DJ + "/api/awakenings", timeout=15) as f:
+            lista = json.load(f)
+    except urllib.error.HTTPError as h:
+        try:
+            texto = "✗ " + json.load(h).get("error", f"Sesión DJ: error {h.code}")
+        except ValueError:
+            texto = f"✗ Sesión DJ: error {h.code}"
+        return tg("sendMessage", chat_id=CHAT, text=texto, reply_to_message_id=m["message_id"])
+    canciones = lista.get("canciones", [])
+    if not canciones:
+        return tg("sendMessage", chat_id=CHAT, text=f"✗ La lista «_awakenings» de {lista.get('equipo')} está vacía.",
+                  reply_to_message_id=m["message_id"])
+    minutos = round(sum(c.get("duracion", 0) for c in canciones) / 60)
+    texto = (f"🌅 «_awakenings» de Mixxx en {lista['equipo']}: {len(canciones)} canciones, {minutos} min "
+             f"(tocada {hace(time.time() - lista.get('cambiada', 0))})."
+             + (f"\nNombre: «{nombre}»." if nombre else "") + "\n¿Dónde la guardo?")
+    teclado = {"inline_keyboard": [[{"text": t, "callback_data": "awk:" + mo} for t, mo in BOTONES[:2]],
+                                   [{"text": t, "callback_data": "awk:" + mo} for t, mo in BOTONES[2:]],
+                                   [{"text": "✗ Nada", "callback_data": "awk:-"}]]}
+    r = tg("sendMessage", chat_id=CHAT, text=texto, reply_to_message_id=m["message_id"], reply_markup=teclado)
+    e.setdefault("awakenings", {})[str(r["message_id"])] = {"nombre": nombre, "hora": time.time()}
+    # solo las preguntas del último día
+    e["awakenings"] = {k: v for k, v in e["awakenings"].items() if time.time() - v["hora"] < 86400}
+    guardar(e)
+
+
+def boton_awakenings(e, q):
+    """Respuesta a los botones de preguntar_awakenings."""
+    msg = q.get("message") or {}
+    if str(msg.get("chat", {}).get("id")) != CHAT or not q.get("data", "").startswith("awk:"):
+        return tg("answerCallbackQuery", callback_query_id=q["id"])
+    pregunta = e.get("awakenings", {}).pop(str(msg["message_id"]), None)
+    guardar(e)
+    if pregunta is None:
+        return tg("answerCallbackQuery", callback_query_id=q["id"], text="Esa pregunta ya está contestada o ha caducado")
+    modo = q["data"][4:]
+    if modo == "-":
+        tg("answerCallbackQuery", callback_query_id=q["id"])
+        return tg("editMessageText", chat_id=CHAT, message_id=msg["message_id"], text=msg["text"] + "\n→ No se guarda.")
+    tg("answerCallbackQuery", callback_query_id=q["id"], text=f"Guardando en {NOMBRE_MODO.get(modo, modo)}…")
+    try:
+        texto = guardar_awakenings(modo, pregunta["nombre"])
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as x:
+        texto = f"✗ La web awakenings no responde: {x}"
+    tg("editMessageText", chat_id=CHAT, message_id=msg["message_id"],
+       text=msg["text"].rsplit("\n", 1)[0] + f"\n→ {NOMBRE_MODO.get(modo, modo)}\n\n" + texto)
+
+
 def atender(e, u):
+    if u.get("callback_query"):
+        return boton_awakenings(e, u["callback_query"])
     m = u.get("message")
     if not m or str(m["chat"]["id"]) != CHAT or not m.get("text"):
         return
     if re.match(r"/awakenings(@\w+)?(\s|$)", m["text"].strip(), re.I):
         try:
-            texto = awakenings(m["text"].strip())
+            preguntar_awakenings(e, m)
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as x:
-            texto = f"✗ La web awakenings no responde: {x}"
-        tg("sendMessage", chat_id=CHAT, text=texto, reply_to_message_id=m["message_id"])
+            tg("sendMessage", chat_id=CHAT, text=f"✗ Sesión DJ o la web awakenings no responden: {x}",
+               reply_to_message_id=m["message_id"])
         return
     por_msg = {s["msg"]: sid for sid, s in e["sesiones"].items() if s.get("msg") and s.get("estado") == "publicada"}
     sid = por_msg.get(m.get("reply_to_message", {}).get("message_id"))
@@ -219,7 +286,7 @@ def main():
     while True:
         try:
             repasar(e, vistos)
-            for u in tg("getUpdates", espera=60, timeout=30, offset=e["offset"], allowed_updates=["message"]):
+            for u in tg("getUpdates", espera=60, timeout=30, offset=e["offset"], allowed_updates=["message", "callback_query"]):
                 e["offset"] = u["update_id"] + 1
                 guardar(e)
                 atender(e, u)
