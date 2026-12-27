@@ -10,6 +10,9 @@ Las sesiones que se graban en Mixxx (juegos, dj, arcolinux) acaban publicadas si
    @dietpi_stats_bot (token en ~/.config/mix_sessions/telegram.encrypted.env) con la caja de respuesta abierta: lo que se responda es el título (web y release);
    «borrar» quita la release, la sesión de la web y el FLAC.
 
+   El mismo servicio atiende `/awakenings [calle|casa|relax] [nombre]`: guarda la lista `_awakenings` de Mixxx en la
+   carpeta Awakenings de Navidrome, a través de la web awakenings de tumtumpa (`AWAKENINGS_URL`, por defecto :8788).
+
 | Equipo | Carpeta Grabaciones |
 |---|---|
 | pepecono | `/mnt/NFS/moode/Grabaciones` (en el contenedor de Syncthing, `/data/Grabaciones`) |

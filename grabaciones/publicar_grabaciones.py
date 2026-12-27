@@ -6,6 +6,8 @@ Grabaciones/<equipo>/ (vigia_grabaciones.py). Por cada FLAC nuevo, publish.sh su
 web con título automático; el FLAC se queda en Grabaciones. Llega un mensaje con la caja de respuesta ya abierta:
   - lo que se responda es el título (sessions.json y el título de la release, commit y push);
   - «borrar»: fuera la release, la sesión de la web y el FLAC (también en los demás equipos).
+Además, /awakenings [calle|casa|relax] [nombre]: la lista «_awakenings» de Mixxx (de cualquier equipo, la tocada más
+tarde) se guarda en la carpeta Awakenings de Navidrome (web awakenings, /api/desde_mixxx). Modo por defecto: casa.
 Bot @dietpi_stats_bot (no el de la sesión de Claude), en ~/.config/mix_sessions/telegram.encrypted.env: TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en el entorno.
 """
 import json
@@ -28,6 +30,8 @@ ESPERA_CUE = 120   # segundos que se espera al .cue si el FLAC llega antes
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT = str(os.environ["TELEGRAM_CHAT_ID"])
 BORRAR = {"borrar", "borra", "bórrala", "borrala"}
+AWAKENINGS = os.environ.get("AWAKENINGS_URL", "http://127.0.0.1:8788").rstrip("/")
+MODOS = ("calle", "casa", "relax")
 
 
 def log(*a):
@@ -152,9 +156,43 @@ def borrar(e, sid):
     guardar(e)
 
 
+def awakenings(texto):
+    """/awakenings [modo] [nombre] → texto de la respuesta."""
+    partes = texto.split(None, 1)[1].split(None, 1) if len(texto.split(None, 1)) > 1 else []
+    datos = {}
+    if partes and partes[0].lower() in MODOS:
+        datos["modo"] = partes.pop(0).lower()
+    if partes:
+        datos["nombre"] = partes[0].strip()
+    r = urllib.request.Request(AWAKENINGS + "/api/desde_mixxx", data=json.dumps(datos).encode(),
+                               headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=120) as f:
+            x = json.load(f)
+    except urllib.error.HTTPError as h:
+        try:
+            return "✗ " + json.load(h).get("error", f"error {h.code}")
+        except ValueError:
+            return f"✗ awakenings: error {h.code}"
+    lineas = [f"🌅 «{x['nombre']}» {'sustituida' if x['sustituida'] else 'guardada'} en Awakenings ({x['usuario']}): "
+              f"{x['temas']} canciones, {x['minutos']} min, de Mixxx en {x['equipo']}."]
+    if x["fuera"]:
+        lineas.append(f"Fuera, no están en Navidrome ({len(x['fuera'])}): " + "; ".join(x["fuera"][:8]))
+    if x.get("aviso"):
+        lineas.append(x["aviso"])
+    return "\n".join(lineas)
+
+
 def atender(e, u):
     m = u.get("message")
     if not m or str(m["chat"]["id"]) != CHAT or not m.get("text"):
+        return
+    if re.match(r"/awakenings(@\w+)?(\s|$)", m["text"].strip(), re.I):
+        try:
+            texto = awakenings(m["text"].strip())
+        except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as x:
+            texto = f"✗ La web awakenings no responde: {x}"
+        tg("sendMessage", chat_id=CHAT, text=texto, reply_to_message_id=m["message_id"])
         return
     por_msg = {s["msg"]: sid for sid, s in e["sesiones"].items() if s.get("msg") and s.get("estado") == "publicada"}
     sid = por_msg.get(m.get("reply_to_message", {}).get("message_id"))
