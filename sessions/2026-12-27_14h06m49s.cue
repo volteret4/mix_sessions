@@ -1,7 +1,7 @@
 FILE "2026-12-27_14h06m49s.mp3" MP3
   TRACK 01 AUDIO
     REM GENRE "Downtempo;House;Uk Garage"
-    REM LABEL "XL Recordings / Hinge Finger"
+    REM LABEL "XL Recordings"
     REM DATE 2021
     REM COVER "covers/242b58b2f5270894.jpg"
     TITLE "layer 6"
@@ -9,7 +9,7 @@ FILE "2026-12-27_14h06m49s.mp3" MP3
     INDEX 01 00:02:16
   TRACK 02 AUDIO
     REM GENRE "Ambient;Deep House;Downtempo;Experimental;House"
-    REM LABEL "Studio Ooze"
+    REM LABEL "Not On Label (Leon Vynehall Self-released)"
     REM DATE 2025
     REM COVER "covers/f5a2751cebf820fa.jpg"
     TITLE "Romantica"
@@ -33,7 +33,7 @@ FILE "2026-12-27_14h06m49s.mp3" MP3
     INDEX 01 12:08:20
   TRACK 05 AUDIO
     REM GENRE "deep house"
-    REM LABEL "Large Music"
+    REM LABEL "Large Records"
     REM DATE 1999
     REM COVER "covers/d403f4dbb311a366.jpg"
     TITLE "Let Me Love You"
@@ -47,6 +47,7 @@ FILE "2026-12-27_14h06m49s.mp3" MP3
     PERFORMER "Closer Musik"
     INDEX 01 20:56:24
   TRACK 07 AUDIO
+    REM GENRE "Techno, Electro, Tech House"
     REM LABEL "Kompakt"
     REM DATE 2026
     REM COVER "covers/9d89e6cd07e4585e.jpg"
@@ -61,6 +62,7 @@ FILE "2026-12-27_14h06m49s.mp3" MP3
     PERFORMER "Raar"
     INDEX 01 28:37:61
   TRACK 09 AUDIO
+    REM GENRE "Techno, Electro, Tech House"
     REM LABEL "Kompakt"
     REM DATE 2026
     REM COVER "covers/9d89e6cd07e4585e.jpg"
@@ -100,6 +102,7 @@ FILE "2026-12-27_14h06m49s.mp3" MP3
     INDEX 01 40:33:69
   TRACK 14 AUDIO
     REM GENRE "Electronic"
+    REM LABEL "Mute"
     REM DATE 2018
     REM COVER "covers/87193ea15d6d25c1.jpg"
     TITLE "Novembergrey"
@@ -115,6 +118,7 @@ FILE "2026-12-27_14h06m49s.mp3" MP3
     INDEX 01 45:35:49
   TRACK 16 AUDIO
     REM GENRE "Techno, Deep Techno, Electro"
+    REM LABEL "Mule Musiq"
     REM DATE 2017
     REM COVER "covers/d911fb347b67e3e9.jpg"
     TITLE "Spark Eroded"
@@ -122,6 +126,7 @@ FILE "2026-12-27_14h06m49s.mp3" MP3
     INDEX 01 47:57:07
   TRACK 17 AUDIO
     REM GENRE "Electronic"
+    REM LABEL "aufnahme + wiedergabe"
     REM DATE 2017
     REM COVER "covers/971adbdde227b441.jpg"
     TITLE "Es Zieht Mich"
