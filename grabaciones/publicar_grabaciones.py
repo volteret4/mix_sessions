@@ -177,7 +177,8 @@ def awakenings(texto):
     lineas = [f"🌅 «{x['nombre']}» {'sustituida' if x['sustituida'] else 'guardada'} en Awakenings ({x['usuario']}): "
               f"{x['temas']} canciones, {x['minutos']} min, de Mixxx en {x['equipo']}."]
     if x["fuera"]:
-        lineas.append(f"Fuera, no están en Navidrome ({len(x['fuera'])}): " + "; ".join(x["fuera"][:8]))
+        lineas.append(f"⚠️ {len(x['fuera'])} sin encontrar en Navidrome ({x['usuario']}), se han quedado fuera; "
+                      "no debería pasar, hay que mirarlo: " + "; ".join(x["fuera"][:8]))
     if x.get("aviso"):
         lineas.append(x["aviso"])
     return "\n".join(lineas)
