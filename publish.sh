@@ -95,9 +95,9 @@ git push
 
 echo "→ Buscando año y sello originales en pepecono..."
 if [[ $(uname -n) == pepe-cono ]]; then
-    completar=(bash -c 'cd ~/gits/pollo/mix_sessions && ~/Scripts/python_venv/bin/python completar.py')
+    completar=(bash -c 'cd ~/gits/pollo/mix_sessions && ~/.local/share/venvs/mix_sessions/bin/python completar.py')
 else
-    completar=(ssh -o ConnectTimeout=10 pepecono 'cd ~/gits/pollo/mix_sessions && ~/Scripts/python_venv/bin/python completar.py')
+    completar=(ssh -o ConnectTimeout=10 pepecono 'cd ~/gits/pollo/mix_sessions && ~/.local/share/venvs/mix_sessions/bin/python completar.py')
 fi
 if "${completar[@]}"; then
     git pull -q --rebase
