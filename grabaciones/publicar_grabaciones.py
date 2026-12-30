@@ -279,9 +279,21 @@ def atender(e, u):
         tg("sendMessage", chat_id=CHAT, text=f"✗ {x}", reply_to_message_id=m["message_id"])
 
 
+def anunciar_comando():
+    """Que /awakenings salga en el menú «/» del bot, sin quitar los comandos que ponen otros servicios."""
+    try:
+        comandos = tg("getMyCommands")
+        if not any(c["command"] == "awakenings" for c in comandos):
+            tg("setMyCommands", commands=comandos + [
+                {"command": "awakenings", "description": "Guardar la lista _awakenings de Mixxx en Navidrome"}])
+    except (urllib.error.URLError, TimeoutError, KeyError) as x:
+        log("menú de comandos:", x)
+
+
 def main():
     if not RAIZ.is_dir():
         sys.exit(f"No existe {RAIZ}")
+    anunciar_comando()
     e, vistos = cargar(), {}
     while True:
         try:
