@@ -190,6 +190,26 @@ def hace(segundos):
     return f"hace {m} min" if m < 60 else f"hace {m // 60} h" if m < 2880 else f"hace {m // 1440} días"
 
 
+MIEMBROS = {}  # user_id → (¿está en el grupo?, cuándo se miró)
+
+
+def permitido(chat, usuario):
+    """El grupo de los avisos, o un chat privado con alguien de ese grupo (se mira cada hora)."""
+    if str(chat.get("id")) == CHAT:
+        return True
+    if chat.get("type") != "private" or not usuario.get("id"):
+        return False
+    uid = usuario["id"]
+    si, cuando = MIEMBROS.get(uid, (False, 0))
+    if time.time() - cuando > 3600:
+        try:
+            si = tg("getChatMember", chat_id=CHAT, user_id=uid)["status"] in ("creator", "administrator", "member")
+        except urllib.error.URLError:
+            si = False
+        MIEMBROS[uid] = (si, time.time())
+    return si
+
+
 def preguntar_awakenings(e, m):
     """/awakenings [modo] [nombre]: con modo, la guarda ya; sin él, pregunta con botones."""
     partes = m["text"].strip().split(None, 1)[1:]
@@ -197,7 +217,7 @@ def preguntar_awakenings(e, m):
     modo = ALIAS.get(partes[0].lower(), partes[0].lower()) if partes else None
     if modo in MODOS:
         partes.pop(0)
-        return tg("sendMessage", chat_id=CHAT, text=guardar_awakenings(modo, partes[0].strip() if partes else None),
+        return tg("sendMessage", chat_id=m["chat"]["id"], text=guardar_awakenings(modo, partes[0].strip() if partes else None),
                   reply_to_message_id=m["message_id"])
     nombre = " ".join(" ".join(partes).split()) or None
     try:
@@ -208,10 +228,10 @@ def preguntar_awakenings(e, m):
             texto = "✗ " + json.load(h).get("error", f"Sesión DJ: error {h.code}")
         except ValueError:
             texto = f"✗ Sesión DJ: error {h.code}"
-        return tg("sendMessage", chat_id=CHAT, text=texto, reply_to_message_id=m["message_id"])
+        return tg("sendMessage", chat_id=m["chat"]["id"], text=texto, reply_to_message_id=m["message_id"])
     canciones = lista.get("canciones", [])
     if not canciones:
-        return tg("sendMessage", chat_id=CHAT, text=f"✗ La lista «_awakenings» de {lista.get('equipo')} está vacía.",
+        return tg("sendMessage", chat_id=m["chat"]["id"], text=f"✗ La lista «_awakenings» de {lista.get('equipo')} está vacía.",
                   reply_to_message_id=m["message_id"])
     minutos = round(sum(c.get("duracion", 0) for c in canciones) / 60)
     texto = (f"🌅 «_awakenings» de Mixxx en {lista['equipo']}: {len(canciones)} canciones, {minutos} min "
@@ -220,8 +240,8 @@ def preguntar_awakenings(e, m):
     teclado = {"inline_keyboard": [[{"text": t, "callback_data": "awk:" + mo} for t, mo in BOTONES[:2]],
                                    [{"text": t, "callback_data": "awk:" + mo} for t, mo in BOTONES[2:]],
                                    [{"text": "✗ Nada", "callback_data": "awk:-"}]]}
-    r = tg("sendMessage", chat_id=CHAT, text=texto, reply_to_message_id=m["message_id"], reply_markup=teclado)
-    e.setdefault("awakenings", {})[str(r["message_id"])] = {"nombre": nombre, "hora": time.time()}
+    r = tg("sendMessage", chat_id=m["chat"]["id"], text=texto, reply_to_message_id=m["message_id"], reply_markup=teclado)
+    e.setdefault("awakenings", {})[f"{m['chat']['id']}:{r['message_id']}"] = {"nombre": nombre, "hora": time.time()}
     # solo las preguntas del último día
     e["awakenings"] = {k: v for k, v in e["awakenings"].items() if time.time() - v["hora"] < 86400}
     guardar(e)
@@ -230,22 +250,23 @@ def preguntar_awakenings(e, m):
 def boton_awakenings(e, q):
     """Respuesta a los botones de preguntar_awakenings."""
     msg = q.get("message") or {}
-    if str(msg.get("chat", {}).get("id")) != CHAT or not q.get("data", "").startswith("awk:"):
+    chat = msg.get("chat", {}).get("id")
+    if not permitido(msg.get("chat", {}), q.get("from", {})) or not q.get("data", "").startswith("awk:"):
         return tg("answerCallbackQuery", callback_query_id=q["id"])
-    pregunta = e.get("awakenings", {}).pop(str(msg["message_id"]), None)
+    pregunta = e.get("awakenings", {}).pop(f"{chat}:{msg['message_id']}", None)
     guardar(e)
     if pregunta is None:
         return tg("answerCallbackQuery", callback_query_id=q["id"], text="Esa pregunta ya está contestada o ha caducado")
     modo = q["data"][4:]
     if modo == "-":
         tg("answerCallbackQuery", callback_query_id=q["id"])
-        return tg("editMessageText", chat_id=CHAT, message_id=msg["message_id"], text=msg["text"] + "\n→ No se guarda.")
+        return tg("editMessageText", chat_id=chat, message_id=msg["message_id"], text=msg["text"] + "\n→ No se guarda.")
     tg("answerCallbackQuery", callback_query_id=q["id"], text=f"Guardando en {NOMBRE_MODO.get(modo, modo)}…")
     try:
         texto = guardar_awakenings(modo, pregunta["nombre"])
     except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as x:
         texto = f"✗ La web awakenings no responde: {x}"
-    tg("editMessageText", chat_id=CHAT, message_id=msg["message_id"],
+    tg("editMessageText", chat_id=chat, message_id=msg["message_id"],
        text=msg["text"].rsplit("\n", 1)[0] + f"\n→ {NOMBRE_MODO.get(modo, modo)}\n\n" + texto)
 
 
@@ -253,14 +274,19 @@ def atender(e, u):
     if u.get("callback_query"):
         return boton_awakenings(e, u["callback_query"])
     m = u.get("message")
-    if not m or str(m["chat"]["id"]) != CHAT or not m.get("text"):
+    if not m or not m.get("text"):
         return
+    privado = str(m["chat"]["id"]) != CHAT
+    if privado and not permitido(m["chat"], m.get("from", {})):
+        return log(f"mensaje ignorado de {m['chat'].get('type')} {m['chat']['id']}: {m['text'][:40]!r}")
     if re.match(r"/awakenings(@\w+)?(\s|$)", m["text"].strip(), re.I):
         try:
             preguntar_awakenings(e, m)
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as x:
-            tg("sendMessage", chat_id=CHAT, text=f"✗ Sesión DJ o la web awakenings no responden: {x}",
+            tg("sendMessage", chat_id=m["chat"]["id"], text=f"✗ Sesión DJ o la web awakenings no responden: {x}",
                reply_to_message_id=m["message_id"])
+        return
+    if privado:  # renombrar o borrar sesiones, solo en el grupo
         return
     por_msg = {s["msg"]: sid for sid, s in e["sesiones"].items() if s.get("msg") and s.get("estado") == "publicada"}
     sid = por_msg.get(m.get("reply_to_message", {}).get("message_id"))
