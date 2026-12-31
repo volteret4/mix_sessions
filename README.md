@@ -26,7 +26,7 @@ Para quien publica:
 
 | Orden | Qué hace |
 |---|---|
-| `./publish.sh grabacion.flac "Título"` | Convierte a MP3, lo sube como release, copia el `.cue` y hace push |
+| `./publish.sh grabacion.flac "Título" [PODCAST\|AWAKENINGS\|DJ]` | Convierte a MP3, lo sube como release, copia el `.cue` y hace push |
 | `python3 enrich.py sessions/X.cue` | Añade género, sello, año y portada a cada tema |
 | `python3 completar.py --sin-push` | Completa lo que falte con Discogs |
 | `python3 editor.py` | Editor local de títulos y etiquetas, en <http://127.0.0.1:8796> |

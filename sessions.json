@@ -4,48 +4,55 @@
     "title": "Techno pffff",
     "date": "2026-12-27T14:06:49",
     "duration": 3649.216,
-    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-27_14h06m49s/2026-12-27_14h06m49s.mp3"
+    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-27_14h06m49s/2026-12-27_14h06m49s.mp3",
+    "group": "DJ"
   },
   {
     "id": "2026-12-26_15h11m09s",
     "title": "Jam lenta",
     "date": "2026-12-26T15:11:09",
     "duration": 2139.904,
-    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-26_15h11m09s/2026-12-26_15h11m09s.mp3"
+    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-26_15h11m09s/2026-12-26_15h11m09s.mp3",
+    "group": "PODCAST"
   },
   {
     "id": "2026-12-24_03h42m24s",
     "title": "Gusnait",
     "date": "2026-12-24T03:42:24",
     "duration": 1614.634667,
-    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-24_03h42m24s/2026-12-24_03h42m24s.mp3"
+    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-24_03h42m24s/2026-12-24_03h42m24s.mp3",
+    "group": "PODCAST"
   },
   {
     "id": "2026-12-24_03h36m37s",
     "title": "Jam",
     "date": "2026-12-24T03:36:37",
     "duration": 323.370667,
-    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-24_03h36m37s/2026-12-24_03h36m37s.mp3"
+    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-24_03h36m37s/2026-12-24_03h36m37s.mp3",
+    "group": "PODCAST"
   },
   {
     "id": "2026-12-24_02h58m00s",
     "title": "Jam",
     "date": "2026-12-24T02:58:00",
     "duration": 1718.912,
-    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-24_02h58m00s/2026-12-24_02h58m00s.mp3"
+    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-12-24_02h58m00s/2026-12-24_02h58m00s.mp3",
+    "group": "PODCAST"
   },
   {
     "id": "2026-11-16_18h20m33s",
     "title": "Los setenta",
     "date": "2026-11-16T18:20:33",
     "duration": 2032.853333,
-    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-11-16_18h20m33s/2026-11-16_18h20m33s.mp3"
+    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-11-16_18h20m33s/2026-11-16_18h20m33s.mp3",
+    "group": "PODCAST"
   },
   {
     "id": "2026-10-27_13h52m59s",
     "title": "Los sesenta",
     "date": "2026-10-27T13:52:59",
     "duration": 1601.666032,
-    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-10-27_13h52m59s/2026-10-27_13h52m59s.mp3"
+    "audio": "https://github.com/volteret4/mix_sessions/releases/download/2026-10-27_13h52m59s/2026-10-27_13h52m59s.mp3",
+    "group": "PODCAST"
   }
 ]

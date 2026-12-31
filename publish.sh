@@ -2,7 +2,8 @@
 # Publica una grabación de Mixxx: WAV/FLAC -> MP3 320k, sube el MP3 como release de GitHub,
 # copia el .cue al repo (si lo hay: sin él la sesión sale sin tracklist), actualiza sessions.json y hace push.
 # En pepecono lo lanza grabaciones/publicar_grabaciones.py cuando se aprueba por Telegram.
-# Uso: ./publish.sh /ruta/a/2026-10-27_13h52m59s.{wav,flac} ["Título de la sesión"]
+# Uso: ./publish.sh /ruta/a/2026-10-27_13h52m59s.{wav,flac} ["Título de la sesión"] [PODCAST|AWAKENINGS|DJ]
+#      Sin tipo: el del .tipo que haya junto a la grabación o, si no, el que se eligió al abrir Mixxx en este equipo.
 #      ./publish.sh    (sin argumentos: elige entre las grabaciones de Mixxx sin publicar)
 set -euo pipefail
 
@@ -53,6 +54,11 @@ else
 fi
 title=${2:-"Sesión ${date%T*} ${date:11:5}"}
 
+tipo=${3:-$(cat "${wav%.*}.tipo" 2>/dev/null || python3 -I grabaciones/vigia_grabaciones.py --tipo "$wav")}
+tipo=${tipo^^}
+[[ $tipo =~ ^(PODCAST|AWAKENINGS|DJ)?$ ]] || { echo "Tipo no válido: $tipo (PODCAST, AWAKENINGS o DJ)" >&2; exit 1; }
+[[ -n $tipo ]] || echo "  ⚠ sin tipo: sale en «Otras»" >&2
+
 repo=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -82,8 +88,9 @@ if [[ -n $cue ]]; then
     "${PYTHON:-python3}" enrich.py "sessions/$id.cue"
 fi
 jq --arg id "$id" --arg title "$title" --arg date "$date" \
-   --argjson duration "$duration" --arg audio "$audio" \
-   '[.[] | select(.id != $id)] + [{id: $id, title: $title, date: $date, duration: $duration, audio: $audio}]
+   --argjson duration "$duration" --arg audio "$audio" --arg tipo "$tipo" \
+   '[.[] | select(.id != $id)] + [{id: $id, title: $title, date: $date, duration: $duration, audio: $audio}
+    + (if $tipo == "" then {} else {group: $tipo} end)]
     | sort_by(.date) | reverse' sessions.json > "$work/sessions.json"
 mv "$work/sessions.json" sessions.json
 

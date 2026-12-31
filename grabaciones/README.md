@@ -10,6 +10,10 @@ Las sesiones que se graban en Mixxx (juegos, dj, arcolinux) acaban publicadas si
    @dietpi_stats_bot (token en ~/.config/mix_sessions/telegram.encrypted.env) con la caja de respuesta abierta: lo que se responda es el título (web y release);
    «borrar» quita la release, la sesión de la web y el FLAC.
 
+   **Tipo de sesión** (el grupo en la web): PODCAST, AWAKENINGS o DJ. Es el elegido para ese Mixxx en la web Bailables (hass,
+   `modo-dj`) o en su menú; al abrirlo se apunta y el vigía lo deja junto al FLAC, en `<grabación>.tipo`. Un segundo mensaje
+   de Telegram permite cambiarlo con botones. Si no se sabe, la sesión sale en «Otras».
+
    El mismo servicio atiende `/awakenings [nombre]`, en el grupo de los avisos o por privado (solo a quien está en ese grupo): dice cuántas canciones tiene la lista `_awakenings` de Mixxx
    (Sesión DJ, `SESION_DJ_URL`, por defecto :8802) y pregunta con botones dónde guardarla: Calle, Tranquilo (`relax`),
    Limpieza o Lectura. Al pulsar, la guarda en la carpeta Awakenings de Navidrome a través de la web awakenings de

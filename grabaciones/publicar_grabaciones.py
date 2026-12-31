@@ -5,6 +5,8 @@ Corre en pepecono (servicio de usuario publicar-grabaciones). Los equipos que gr
 Grabaciones/<equipo>/ (vigia_grabaciones.py). Por cada FLAC nuevo, publish.sh sube el MP3 como release y actualiza la
 web con título automático; el FLAC se queda en Grabaciones. Llega un mensaje con la caja de respuesta ya abierta:
   - lo que se responda es el título (sessions.json y el título de la release, commit y push);
+  - los botones de un segundo mensaje cambian su tipo (PODCAST, AWAKENINGS o DJ: el grupo de la web). De entrada es el
+    elegido al abrir Mixxx, que llega en <grabación>.tipo;
   - «borrar»: fuera la release, la sesión de la web y el FLAC (también en los demás equipos).
 Además, /awakenings [nombre]: dice cuántas canciones tiene la lista «_awakenings» de Mixxx (de cualquier equipo, la tocada
 más tarde, vía Sesión DJ) y pregunta con botones dónde guardarla (BOTONES: calle, tranquilo, limpieza, lectura). Al
@@ -37,6 +39,7 @@ SESION_DJ = os.environ.get("SESION_DJ_URL", "http://127.0.0.1:8802").rstrip("/")
 MODOS = ("calle", "casa", "relax", "limpieza", "lectura")
 ALIAS = {"tranquilo": "relax", "tranquila": "relax"}
 BOTONES = [("🏃 Calle", "calle"), ("🌿 Tranquilo", "relax"), ("🧹 Limpieza", "limpieza"), ("📖 Lectura", "lectura")]
+TIPOS = {"PODCAST": "🎙️ Podcast", "AWAKENINGS": "🌅 Awakenings", "DJ": "🎧 DJ"}
 NOMBRE_MODO = {m: t.split(" ", 1)[1] for t, m in BOTONES} | {"casa": "Casa"}
 
 
@@ -103,6 +106,35 @@ def pedir_titulo(e, sid, cabecera):
            reply_markup={"force_reply": True, "input_field_placeholder": f"Título de la sesión {fecha(sid)}"})
     e["sesiones"][sid]["msg"] = m["message_id"]
     guardar(e)
+    tg("sendMessage", chat_id=CHAT, **mensaje_tipo(sid))
+
+
+def mensaje_tipo(sid):
+    t = next((x.get("group", "") for x in web() if x["id"] == sid), "")
+    return {"text": f"Tipo de la sesión {fecha(sid)}: {TIPOS.get(t, 'sin decidir')}", "reply_markup": {"inline_keyboard": [
+        [{"text": ("✓ " if k == t else "") + n, "callback_data": f"tipo:{sid}:{k}"} for k, n in TIPOS.items()]]}}
+
+
+def boton_tipo(q):
+    msg = q.get("message") or {}
+    sid, _, t = q["data"][5:].rpartition(":")
+    s = next((x for x in web() if x["id"] == sid), None)
+    if str(msg.get("chat", {}).get("id")) != CHAT or t not in TIPOS or not s:
+        return tg("answerCallbackQuery", callback_query_id=q["id"], text="Esa sesión ya no está en la web" if not s else "")
+    if s.get("group") == t:
+        return tg("answerCallbackQuery", callback_query_id=q["id"], text="Ya era " + TIPOS[t])
+    tg("answerCallbackQuery", callback_query_id=q["id"], text="Cambiando a " + TIPOS[t])
+
+    def cambio(ss):
+        for x in ss:
+            if x["id"] == sid:
+                x["group"] = t
+        return ss
+    try:
+        cambiar_web(f"Sesión {sid}: {t}", cambio)
+    except (RuntimeError, subprocess.TimeoutExpired) as x:
+        return tg("sendMessage", chat_id=CHAT, text=f"✗ {x}")
+    tg("editMessageText", chat_id=CHAT, message_id=msg["message_id"], **mensaje_tipo(sid))
 
 
 def repasar(e, vistos):
@@ -158,6 +190,7 @@ def borrar(e, sid):
     flac = Path(e["sesiones"][sid]["ruta"])
     flac.unlink(missing_ok=True)
     flac.with_suffix(".cue").unlink(missing_ok=True)
+    flac.with_suffix(".tipo").unlink(missing_ok=True)
     e["sesiones"][sid]["estado"] = "borrada"
     guardar(e)
 
@@ -271,6 +304,8 @@ def boton_awakenings(e, q):
 
 
 def atender(e, u):
+    if u.get("callback_query", {}).get("data", "").startswith("tipo:"):
+        return boton_tipo(u["callback_query"])
     if u.get("callback_query"):
         return boton_awakenings(e, u["callback_query"])
     m = u.get("message")
