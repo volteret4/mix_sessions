@@ -30,7 +30,7 @@ grep -qx '\*.parcial' "$destino/.stignore" 2>/dev/null || echo '*.parcial' >> "$
 for cfg in "${XDG_STATE_HOME:-$HOME/.local/state}/syncthing/config.xml" "$HOME/.config/syncthing/config.xml"; do
     [[ -f $cfg ]] || continue
     clave=$(grep -oP '(?<=<apikey>)[^<]+' "$cfg")
-    gui=$(grep -oP '(?<=<address>)[^<]+' "$cfg" | head -1)
+    gui=$(sed -n '/<gui/,/<\/gui>/p' "$cfg" | grep -oP '(?<=<address>)[^<]+' | head -1)  # no la de otro equipo
     CLAVE=$clave GUI=$gui DESTINO=$destino python3 -I - <<'PY' || echo "⚠ no se pudo aceptar la carpeta en Syncthing: hazlo en su web, con ruta $destino"
 import json, os, urllib.request
 g = "http://" + os.environ["GUI"].replace("0.0.0.0", "127.0.0.1") + "/rest"
